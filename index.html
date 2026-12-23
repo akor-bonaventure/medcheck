@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedCheck — Educational Symptom Explorer | Akor Bonaventure</title>
+<meta name="description" content="Transparent educational symptom explorer by Akor Bonaventure, medical student × M.Sc. Computer Science. Not medical advice; no diagnosis.">
+<meta property="og:title" content="MedCheck — Educational Symptom Explorer">
+<meta property="og:description" content="Red-flag-first, explainable symptom patterns to discuss with a clinician. Educational only.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230c1f3f'/%3E%3Cpath d='M18 52h18l7-20 12 38 8-18h19' fill='none' stroke='%232dd4bf' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#14213d; --muted:#5b6b82; --faint:#8494ab; --line:#dbe3ee;
+  --surface:#ffffff; --surface-2:#f4f7fb; --navy:#0c1f3f; --navy-2:#12305f;
+  --teal:#0e7c7b; --teal-dark:#095e5d; --teal-soft:#e6f4f3;
+  --amber:#9a6700; --amber-soft:#fff6e0; --red:#b42318; --red-soft:#fdf0ef;
+  --green:#137547; --green-soft:#eaf6ef; --radius:14px;
+  --shadow:0 1px 2px rgba(16,42,80,.06),0 12px 32px rgba(16,42,80,.08);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);background:var(--surface-2);
+  font-family:Inter,ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--teal-dark)}
+:focus-visible{outline:3px solid #7cc7c6;outline-offset:2px;border-radius:6px}
+.safety-bar{background:var(--red);color:#fff;text-align:center;font-weight:650;
+  font-size:.9rem;padding:9px 16px}
+.safety-bar span{font-weight:500;opacity:.94}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px 72px}
+nav{display:flex;justify-content:space-between;align-items:center;gap:16px;
+  flex-wrap:wrap;padding:20px 0}
+.brand{display:flex;gap:12px;align-items:center;font-weight:800;letter-spacing:-.02em}
+.brand small{display:block;color:var(--muted);font-weight:600;font-size:.74rem;
+  letter-spacing:.09em;text-transform:uppercase}
+.mark{width:42px;height:42px;border-radius:11px;background:var(--navy);color:#fff;
+  display:grid;place-items:center;font-weight:900}
+.mark svg{width:24px;height:24px}
+.nav-links{display:flex;gap:6px;flex-wrap:wrap}
+.nav-links a{color:var(--muted);text-decoration:none;font-weight:600;font-size:.92rem;
+  padding:8px 13px;border-radius:999px}
+.nav-links a:hover{background:#e9eff7;color:var(--ink)}
+.hero{background:linear-gradient(135deg,var(--navy),var(--navy-2));color:#fff;
+  border-radius:22px;padding:46px 48px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-90px;top:-90px;width:340px;height:340px;
+  border-radius:50%;border:56px solid rgba(45,212,191,.14)}
+.eyebrow{display:inline-block;font-size:.76rem;font-weight:800;letter-spacing:.13em;
+  text-transform:uppercase;color:#8fe3dc;border:1px solid rgba(143,227,220,.45);
+  padding:5px 12px;border-radius:999px}
+h1{font-size:clamp(2rem,4.6vw,3.3rem);line-height:1.08;letter-spacing:-.032em;
+  margin:18px 0 14px;max-width:760px;position:relative;z-index:1}
+.hero p{color:#c4d3e8;max-width:680px;font-size:1.06rem;margin:0;position:relative;z-index:1}
+.hero-meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px;position:relative;z-index:1}
+.hero-meta span{border:1px solid rgba(255,255,255,.24);border-radius:999px;
+  padding:7px 13px;font-size:.86rem;font-weight:650;color:#e8f0fb}
+.workspace{display:grid;grid-template-columns:1.08fr .92fr;gap:22px;margin-top:24px;align-items:start}
+@media(max-width:940px){.workspace{grid-template-columns:1fr}.hero{padding:34px 26px}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;
+  padding:28px;box-shadow:var(--shadow)}
+.results-card{position:sticky;top:58px}
+@media(max-width:940px){.results-card{position:static}}
+.card h2{margin:0 0 6px;font-size:1.32rem;letter-spacing:-.02em}
+.sub,.muted{color:var(--muted)} .sub{margin:0 0 18px} .small{font-size:.9rem}
+.progress{height:6px;background:#e7edf5;border-radius:99px;overflow:hidden;margin:18px 0 4px}
+.progress span{display:block;height:100%;width:15%;background:var(--teal);
+  border-radius:99px;transition:width .35s ease}
+.step{font-size:.76rem;font-weight:850;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--teal-dark);margin:26px 0 12px}
+.search{width:100%;font:inherit;padding:12px 14px;border:1px solid var(--line);
+  border-radius:11px;background:var(--surface-2);color:var(--ink)}
+.symptom-group{border:0;padding:0;margin:16px 0 0}
+.symptom-group legend{font-weight:750;font-size:.9rem;color:var(--muted);margin-bottom:9px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-weight:650;font-size:.92rem;color:var(--ink);cursor:pointer;
+  background:var(--surface);border:1px solid #cbd6e6;border-radius:999px;padding:9px 14px;
+  transition:border-color .15s,background .15s,transform .15s}
+.chip:hover{border-color:var(--teal);transform:translateY(-1px)}
+.chip[aria-pressed="true"]{background:var(--teal-soft);border-color:var(--teal);
+  color:var(--teal-dark);box-shadow:inset 0 0 0 1px var(--teal)}
+.chip.red-flag[aria-pressed="true"]{background:var(--red-soft);border-color:var(--red);
+  color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:560px){.controls{grid-template-columns:1fr}}
+label{font-weight:700;font-size:.9rem;display:block;margin-bottom:7px}
+select{width:100%;font:inherit;color:var(--ink);background:var(--surface);
+  border:1px solid #cbd6e6;border-radius:11px;padding:11px 12px}
+input[type=range]{width:100%;accent-color:var(--teal);height:38px}
+.range-val{color:var(--teal-dark);font-weight:850}
+.risk-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+@media(max-width:560px){.risk-grid{grid-template-columns:1fr}}
+.risk-item{display:flex;gap:9px;align-items:flex-start;font-weight:600;font-size:.92rem;
+  border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin:0;cursor:pointer}
+.risk-item input{margin-top:4px;accent-color:var(--teal)}
+.selected{color:var(--muted);font-size:.92rem;min-height:1.5em;margin:18px 0 0}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{font:inherit;font-weight:800;cursor:pointer;border-radius:999px;padding:13px 24px;
+  border:1px solid transparent;text-decoration:none;display:inline-block}
+.btn-primary{background:var(--teal);color:#fff}
+.btn-primary:hover{background:var(--teal-dark)}
+.btn-primary:disabled{opacity:.42;cursor:not-allowed}
+.btn-secondary{background:var(--surface);border-color:#cbd6e6;color:var(--ink)}
+.btn-secondary:hover{border-color:var(--teal)}
+.privacy{border-top:1px solid var(--line);margin-top:22px;padding-top:16px;
+  color:var(--muted);font-size:.88rem}
+.empty{border:1.5px dashed #c4d2e4;border-radius:14px;padding:36px 20px;
+  text-align:center;color:var(--muted)}
+.urgency{border:1px solid;border-radius:14px;padding:18px 20px;margin-bottom:18px}
+.urgency h3{margin:0 0 6px;font-size:1.08rem}.urgency p{margin:0}
+.urgency.emergency{background:var(--red-soft);border-color:#f0b8b3;color:#71160f}
+.urgency.prompt{background:var(--amber-soft);border-color:#ecd28f;color:#5f4000}
+.urgency.routine{background:var(--green-soft);border-color:#a9d8bc;color:#0b4a2c}
+.result h4{margin:24px 0 10px;font-size:.8rem;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--teal-dark)}
+.result ul{padding-left:20px}.result li{margin:6px 0}
+.pattern{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0}
+.pattern-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+.pattern h5{margin:0;font-size:1rem}.pattern p{margin:4px 0;color:var(--muted)}
+.overlap{flex:0 0 auto;background:var(--teal-soft);color:var(--teal-dark);
+  font-weight:850;font-size:.82rem;border-radius:999px;padding:5px 11px}
+.bar{height:6px;background:#e7edf5;border-radius:99px;overflow:hidden;margin:12px 0}
+.bar span{display:block;height:100%;background:var(--teal);border-radius:99px}
+.fineprint{color:var(--muted);font-size:.86rem;border-top:1px dashed var(--line);
+  padding-top:15px;margin-top:22px}
+section{margin-top:62px}
+section>h2{font-size:clamp(1.6rem,3.4vw,2.2rem);letter-spacing:-.028em;margin:0 0 10px}
+.lead{color:var(--muted);max-width:720px;margin:0 0 26px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:900px){.grid-3,.grid-4{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.grid-3,.grid-4{grid-template-columns:1fr}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:23px}
+.tile .kicker{font-size:.74rem;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--teal-dark)}
+.tile h3{margin:8px 0}.tile p{color:var(--muted);margin:0;font-size:.94rem}
+table{width:100%;border-collapse:collapse;background:var(--surface);
+  border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);font-size:.94rem}
+th{background:var(--surface-2)}tr:last-child td{border-bottom:0}
+.about{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center;
+  background:var(--navy);color:#fff;border-radius:20px;padding:32px}
+@media(max-width:640px){.about{grid-template-columns:1fr;text-align:center}}
+.avatar{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;
+  margin:0 auto;background:linear-gradient(135deg,#2dd4bf,#38bdf8);color:#06283d;
+  font-size:2.1rem;font-weight:900}
+.about h2{margin:0 0 8px}.about p{color:#c4d3e8;margin:0 0 12px}
+.tags{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:640px){.tags{justify-content:center}}
+.tag{font-size:.82rem;font-weight:700;padding:6px 12px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.28)}
+footer{margin-top:64px;border-top:1px solid var(--line);padding-top:26px;
+  color:var(--muted);font-size:.9rem}
+.warn{background:var(--amber-soft);border:1px solid #ecd28f;border-radius:14px;
+  padding:18px 22px;color:#5f4000;margin-bottom:20px}
+@media print{
+  .safety-bar,nav,.hero,.intake-card,section,footer,.actions{display:none!important}
+  body{background:#fff}.workspace{display:block}.card{box-shadow:none;border:0}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+.scenarios{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+@media(max-width:640px){.scenarios{grid-template-columns:1fr 1fr}}
+.scenario{font:inherit;text-align:left;cursor:pointer;background:linear-gradient(135deg,#e6f4f3,#fff);border:1.5px solid #bfe3e1;border-radius:16px;padding:16px}
+.scenario:hover{border-color:var(--teal);transform:translateY(-2px)}
+.scenario b{display:block;font-size:1.02rem}.scenario span{color:var(--muted);font-size:.88rem}
+.stickybar{position:sticky;bottom:12px;z-index:5;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:999px;padding:10px;box-shadow:var(--shadow);display:flex;gap:10px;align-items:center;margin-top:18px}
+.stickybar .btn-primary{flex:1;font-size:1.05rem;padding:16px}
+.livehint{font-weight:700;color:var(--teal-dark);font-size:.92rem;padding-left:10px}
+.actiongrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+@media(max-width:700px){.actiongrid{grid-template-columns:1fr}}
+.actionbox{border-radius:14px;padding:14px;background:var(--surface-2);border:1px solid var(--line)}
+.actionbox h5{margin:0 0 6px}
+
+/* v0.4 */
+.lang-toggle{display:flex;gap:6px}
+.lang-toggle button{font:inherit;font-weight:750;font-size:.88rem;cursor:pointer;background:var(--surface);border:1px solid #cbd6e6;border-radius:999px;padding:8px 14px;color:var(--muted)}
+.lang-toggle button[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.scenario.danger{background:linear-gradient(135deg,#fdf0ef,#fff);border-color:#f0b8b3}
+.actionbox ul,.actionbox ol{padding-left:18px;margin:6px 0}
+.refill-grid{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}
+@media(max-width:560px){.refill-grid{grid-template-columns:1fr}}
+input[type=date]{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid #cbd6e6;border-radius:11px;padding:11px 12px}
+
+</style>
+</head>
+<body>
+<div class="safety-bar" role="alert">Educational demo only — not medical advice.
+  <span>It cannot diagnose you. If seriously unwell, seek urgent medical care.</span></div>
+
+<div class="wrap">
+  <nav aria-label="Main">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 100 100" fill="none"><path d="M14 52h20l7-22 13 42 9-20h23" stroke="#2dd4bf" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div>MedCheck<small>Medicine × Computer Science</small></div>
+    </div>
+    <div class="lang-toggle" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="pidgin" aria-pressed="false">Pidgin</button></div>
+    <div class="nav-links">
+      <a href="#checker">Explorer</a><a href="#method">Method</a>
+      <a href="#governance">Safety &amp; governance</a><a href="#roadmap">Roadmap</a><a href="#about">Builder</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <span class="eyebrow">Prototype v0.4 · 60-second worry check · Build in public</span>
+    <h1 data-en="Worried about symptoms? Know your next step in 60 seconds." data-pidgin="Body dey worry you? Know wetin to do next in 60 seconds.">Worried about symptoms? Know your next step in 60 seconds.</h1>
+    <p data-en="Care can be far, costly and slow. MedCheck helps you decide what to do now, what to watch for, and exactly what to tell a clinician — red flags first, plain English or Pidgin, no signup, nothing leaves your phone." data-pidgin="Hospital fit far, cost money, and queue long. MedCheck go help you know wetin to do now, danger signs to watch, and wetin to tell clinician — danger signs first, plain English or Pidgin, no signup, nothing comot for your phone.">Care can be far, costly and slow. MedCheck helps you decide what to do now, what to watch for, and exactly what to tell a clinician — red flags first, plain English or Pidgin, no signup, nothing leaves your phone.</p>
+    <div class="hero-meta">
+      <span>Red flags checked first</span><span>Explainable overlap, never probability</span>
+      <span>100% local — no data leaves your browser</span><span>Unit-tested safety rules</span>
+    </div>
+  </header>
+
+  <main class="workspace" id="checker">
+    <div class="card intake-card">
+      <h2>Symptom explorer</h2>
+      <p class="sub">Structured intake, modelled on how clinicians organise a history.
+        This tool does not know you, examine you, or replace professional assessment.</p>
+      <div class="progress" aria-hidden="true"><span id="progressFill"></span></div>
+
+      <p class="step">Start with one tap — what is worrying you?</p>
+<div class="scenarios" id="scenarios">
+<button class="scenario" data-preset="fever,chills,headache,body-aches"><b>Fever in Nigeria</b><span>Malaria? Typhoid? What test first?</span></button>
+<button class="scenario" data-preset="cough,sore-throat,runny-nose,fatigue"><b>Cough &amp; cold</b><span>Can this wait, or see someone?</span></button>
+<button class="scenario" data-preset="diarrhoea,vomiting,abdominal"><b>Stomach trouble</b><span>Dehydration danger signs</span></button>
+<button class="scenario" data-preset="headache,vomiting,dizziness"><b>Headache</b><span>When is it an emergency?</span></button>
+<button class="scenario" data-preset="urinary,abdominal,fever"><b>Pain urinating</b><span>Test before antibiotics</span></button>
+<button class="scenario" data-preset="fatigue,dizziness,palpitations"><b>Always tired</b><span>Patterns worth checking</span></button>
+<button class="scenario danger" data-preset="fever,vomiting" data-age="child"><b>My child is ill</b><span>Danger signs every caregiver must know</span></button>
+<button class="scenario" data-preset="yellow-eyes,fatigue,abdominal"><b>Yellow eyes</b><span>Jaundice — test, don't guess</span></button>
+</div>
+<p class="sub">Or pick your own symptoms below. Then tap the big button — it always works.</p><p class="step">Step 1 · Symptoms</p>
+      <input class="search" id="symptomSearch" type="search" placeholder="Search symptoms…"
+             aria-label="Search symptoms">
+      <div id="symptomGroups"></div>
+
+      <p class="step">Step 2 · Timeline &amp; severity</p>
+      <div class="controls">
+        <div><label for="duration">Duration</label>
+          <select id="duration">
+            <option value="hours">A few hours</option>
+            <option value="1-2days" selected>1–2 days</option>
+            <option value="3-7days">3–7 days</option>
+            <option value="weeks">More than a week</option>
+          </select></div>
+        <div><label for="trajectory">Trajectory</label>
+          <select id="trajectory">
+            <option value="improving">Improving</option>
+            <option value="stable" selected>About the same</option>
+            <option value="worsening">Getting worse</option>
+          </select></div>
+        <div><label for="severity">Severity <span class="range-val" id="severityVal">5 / 10</span></label>
+          <input type="range" id="severity" min="1" max="10" value="5"></div>
+        <div><label for="ageGroup">Age group</label>
+          <select id="ageGroup">
+            <option value="child">Under 12</option><option value="teen">12–17</option>
+            <option value="adult" selected>18–49</option><option value="older">50+</option>
+          </select></div>
+        <div><label for="setting">Setting</label>
+          <select id="setting">
+            <option value="nigeria" selected>Nigeria / West Africa</option>
+            <option value="elsewhere">Elsewhere</option>
+          </select></div>
+      </div>
+
+      <p class="step">Step 3 · Risk context (optional)</p>
+      <div class="risk-grid">
+        <label class="risk-item"><input class="risk" type="checkbox" value="pregnancy"> Pregnant</label>
+        <label class="risk-item"><input class="risk" type="checkbox" value="chronic"> Chronic condition (e.g. diabetes, asthma, heart disease)</label>
+        <label class="risk-item"><input class="risk" type="checkbox" value="immune"> Weakened immune system</label>
+        <label class="risk-item"><input class="risk" type="checkbox" value="infant-care"> Caring for an infant under 3 months with fever</label>
+      </div>
+
+      <p class="step">Step 4 · What have you already taken / tried?</p>
+      <div class="chips" id="medsChips" aria-label="Medicines already taken"></div>
+      <div class="controls" style="margin-top:16px"><div><label for="firstContact">Where did you first seek help?</label>
+        <select id="firstContact">
+          <option value="none" selected>Not yet — this is my first check</option>
+          <option value="pharmacy">Pharmacy / patent-medicine vendor (PMV)</option>
+          <option value="clinic">Clinic / hospital</option>
+          <option value="traditional">Herbal / traditional</option>
+        </select></div></div>
+
+      <p class="selected" id="selectedCount" aria-live="polite">No symptoms selected yet.</p>
+      <div class="stickybar"><span class="livehint" id="liveHint">Tap a worry above ↑</span>
+        <button class="btn btn-primary" id="exploreBtn" type="button">Review patterns →</button></div>
+      <div class="actions">
+        <button class="btn btn-secondary" id="exampleBtn" type="button">Try an example</button>
+        <button class="btn btn-secondary" id="clearBtn" type="button">Clear</button>
+      </div>
+      <p class="privacy"><strong>Privacy by design.</strong> No account, analytics, cookies,
+        network calls, or storage. Selections exist only in this tab's memory and are
+        discarded on reload. There is deliberately no free-text field for identifying details.</p>
+    </div>
+
+    <div class="card result results-card" aria-live="polite">
+      <h2>What to discuss with a clinician</h2>
+      <p class="sub">Urgency guidance first, then explainable patterns — supporting features,
+        typical features not selected, and questions worth raising.</p>
+      <div id="results"><div class="empty"><p>Select symptoms, then choose
+        <strong>Review patterns</strong>.</p></div></div>
+    </div>
+  </main>
+
+  <section id="refill">
+    <h2>Chronic care companion</h2>
+    <p class="lead">Hypertension, diabetes, asthma — reviews and refills drift when money,
+      transport or stock-outs get in the way. Plan the date before the last dose.
+      No dosage advice, ever: if cost or stock is the problem, tell your clinic/pharmacy
+      instead of rationing silently.</p>
+    <div class="card">
+      <div class="refill-grid">
+        <div><label for="refillDate">Next refill / clinic appointment date</label>
+          <input type="date" id="refillDate"></div>
+        <button class="btn btn-primary" id="refillBtn" type="button">Plan my refill</button>
+      </div>
+      <div id="refillOut" aria-live="polite" style="margin-top:16px"></div>
+    </div>
+  </section>
+
+  <section id="method">
+    <h2>Method, stated honestly</h2>
+    <p class="lead">Professional symptom-assessment systems (for example Infermedica and Ada)
+      use physician-validated knowledge bases, probabilistic reasoning, standardised
+      terminologies such as SNOMED CT / ICD-10, and medical-device certification.
+      MedCheck is none of that yet — it is a small, deterministic teaching model.
+      Naming the gap is part of the design.</p>
+    <div class="grid-3">
+      <div class="tile"><span class="kicker">01 · Safety net</span><h3>Deterministic red flags first</h3>
+        <p>Chest pain, breathlessness, stroke signs, seizure, confusion, fainting, bleeding,
+           severe abdominal pain, and airway swelling bypass pattern matching entirely.
+           Rules can only raise urgency, never lower it.</p></div>
+      <div class="tile"><span class="kicker">02 · Explainability</span><h3>Overlap, not probability</h3>
+        <p>Each pattern lists supporting features and typical features not selected.
+           Percentages describe this model only — presenting them as disease probability
+           would be false precision.</p></div>
+      <div class="tile"><span class="kicker">03 · Local context</span><h3>Geography changes priors</h3>
+        <p>Fever in Jos is not fever in London. West-African weighting surfaces malaria
+           and typhoid patterns for discussion and testing, never as conclusions.</p></div>
+    </div>
+  </section>
+
+  <section id="governance">
+    <h2>Safety &amp; governance</h2>
+    <p class="lead">Aligned with WHO guidance on AI in health: transparency, human oversight,
+      bias awareness, privacy, and post-deployment audit. See
+      <a href="docs/SAFETY.md">SAFETY.md</a> and <a href="docs/MODEL_CARD.md">MODEL_CARD.md</a>.</p>
+    <table>
+      <thead><tr><th>Control</th><th>How MedCheck implements it</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>Intended use</td><td>Education and visit preparation only</td><td>Enforced in copy</td></tr>
+        <tr><td>Diagnosis / treatment</td><td>Never outputs either; no medicines or dosages</td><td>By design</td></tr>
+        <tr><td>Emergency escalation</td><td>Deterministic red-flag rules, unit-tested</td><td>Implemented</td></tr>
+        <tr><td>Privacy</td><td>Client-side only; no collection or transmission</td><td>Implemented</td></tr>
+        <tr><td>Clinician validation</td><td>Independent review of every rule and wording</td><td>Required before any patient-facing pilot</td></tr>
+        <tr><td>Regulatory status</td><td>Not a medical device; no certification claimed</td><td>Declared</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="roadmap">
+    <h2>Roadmap to a real product — responsibly</h2>
+    <p class="lead">Speed matters less than validation. Each phase gates the next.</p>
+    <div class="grid-4">
+      <div class="tile"><span class="kicker">Phase 1 · Now</span><h3>Educational prototype</h3>
+        <p>Transparent rules, safety tests, plain English, public code.</p></div>
+      <div class="tile"><span class="kicker">Phase 2</span><h3>Clinician review</h3>
+        <p>Doctors review rules, wording, and vignette test cases; publish the review log.</p></div>
+      <div class="tile"><span class="kicker">Phase 3</span><h3>Guided triage pilot</h3>
+        <p>Validated categories, structured handoff, FHIR-shaped summaries, audit trail.</p></div>
+      <div class="tile"><span class="kicker">Phase 4</span><h3>Clinic integration</h3>
+        <p>Enquiry-to-booking follow-up so patients reach a human faster, with context.</p></div>
+    </div>
+  </section>
+
+  <section id="about">
+    <div class="about">
+      <div class="avatar" aria-hidden="true">AB</div>
+      <div>
+        <h2>Built by Akor Bonaventure</h2>
+        <p>Third-year medical student (cardiology path), Department of Medicine and Surgery,
+           Faculty of Clinical Sciences, University of Jos — with a B.Sc. in Information
+           Technology and M.Sc. in Computer Science, University of Lagos. Building AI systems
+           for healthcare and small business, in public, toward 2027.</p>
+        <div class="tags"><span class="tag">Cardiology path</span><span class="tag">M.Sc. Computer Science</span>
+          <span class="tag">AI training &amp; evaluation</span><span class="tag">Jos, Nigeria</span></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="warn"><strong>Important:</strong> MedCheck is an educational prototype.
+      It is not medical advice, does not diagnose, and must not be used to decide whether
+      to seek care. Symptoms can have serious causes this demo does not cover. If worried,
+      in severe pain, or getting worse, contact a qualified healthcare professional or
+      local emergency service immediately.</div>
+    <p>MedCheck v0.4 · Akor Bonaventure · Medicine × Computer Science ·
+      <a href="https://github.com/akor-bonaventure">GitHub</a> ·
+      <a href="https://www.linkedin.com/in/akor-bonaventure-54533b41a">LinkedIn</a></p>
+  </footer>
+</div>
+<script>
+"use strict";
+/*
+ * MedCheck — educational worry-check & visit preparation (v0.4)
+ * Deterministic, transparent rule engine. NOT a medical device.
+ * No diagnosis, no probability, no treatment recommendation.
+ * All computation is local; no network calls, no storage of health data.
+ *
+ * v0.4 wedge (Day-1 research, 22 Dec 2026): Nigeria-first worry-check +
+ * visit summary — plain English / Pidgin, pharmacy-PMV first-contact pathway,
+ * meds-already-tried, what-to-bring, transport/cost planning prompts,
+ * child danger signs, chronic refill companion. See docs/RESEARCH_V04.md.
+ */
+(function (root) {
+  const SYMPTOM_GROUPS = [
+    { id: "general", label: "General" },
+    { id: "respiratory", label: "Chest & breathing" },
+    { id: "neurological", label: "Head & neurology" },
+    { id: "digestive", label: "Digestive" },
+    { id: "urinary", label: "Urinary & skin" },
+    { id: "child", label: "Child danger signs" },
+  ];
+
+  const SYMPTOMS = [
+    { id:"fever", label:"Fever", group:"general" },
+    { id:"chills", label:"Chills / shivering", group:"general" },
+    { id:"fatigue", label:"Unusual tiredness", group:"general" },
+    { id:"body-aches", label:"Body aches", group:"general" },
+    { id:"dizziness", label:"Dizziness", group:"general" },
+    { id:"yellow-eyes", label:"Yellow eyes / dark urine", group:"general" },
+    { id:"cough", label:"Cough", group:"respiratory" },
+    { id:"sore-throat", label:"Sore throat", group:"respiratory" },
+    { id:"runny-nose", label:"Runny / blocked nose", group:"respiratory" },
+    { id:"wheeze", label:"Wheezing / chest tightness", group:"respiratory" },
+    { id:"breathless", label:"Shortness of breath", group:"respiratory", redFlag:true },
+    { id:"chest-pain", label:"Chest pain / pressure", group:"respiratory", redFlag:true },
+    { id:"palpitations", label:"Racing / pounding heart", group:"respiratory" },
+    { id:"headache", label:"Headache", group:"neurological" },
+    { id:"stiff-neck", label:"Stiff neck / pain bending neck", group:"neurological", redFlag:true },
+    { id:"confusion", label:"Confusion", group:"neurological", redFlag:true },
+    { id:"fainting", label:"Fainting / near-fainting", group:"neurological", redFlag:true },
+    { id:"weakness", label:"Weakness on one side", group:"neurological", redFlag:true },
+    { id:"speech", label:"Trouble speaking / face droop", group:"neurological", redFlag:true },
+    { id:"seizure", label:"Seizure / fit / convulsion", group:"neurological", redFlag:true },
+    { id:"vomiting", label:"Vomiting", group:"digestive" },
+    { id:"diarrhoea", label:"Diarrhoea", group:"digestive" },
+    { id:"abdominal", label:"Abdominal pain", group:"digestive" },
+    { id:"no-urine", label:"Very little / no urine", group:"digestive" },
+    { id:"severe-abdominal", label:"Severe / rigid abdominal pain", group:"digestive", redFlag:true },
+    { id:"blood", label:"Vomiting or coughing blood", group:"digestive", redFlag:true },
+    { id:"blood-stool", label:"Blood in stool", group:"digestive", redFlag:true },
+    { id:"urinary", label:"Pain when urinating", group:"urinary" },
+    { id:"rash", label:"Rash", group:"urinary" },
+    { id:"swelling", label:"Lip / tongue swelling", group:"urinary", redFlag:true },
+    { id:"unable-drink", label:"Child cannot drink / breastfeed", group:"child", redFlag:true },
+    { id:"vomits-everything", label:"Child vomits everything", group:"child", redFlag:true },
+    { id:"very-sleepy", label:"Child very sleepy / hard to wake", group:"child", redFlag:true },
+  ];
+
+  const CONDITIONS = [
+    { id:"cold", name:"Common cold / viral upper-respiratory infection",
+      plain:"A common viral infection of the nose and throat.",
+      symptoms:["runny-nose","sore-throat","cough","headache","fatigue"],
+      discuss:["Duration and whether fever is present or rising","Ear pain, sinus pressure, or a worsening cough"] },
+    { id:"flu", name:"Influenza (flu)",
+      plain:"A viral infection that often starts suddenly with fever and body aches.",
+      symptoms:["fever","body-aches","headache","cough","fatigue","chills"],
+      discuss:["How suddenly it started","Breathing comfort","Higher-risk factors such as pregnancy or chronic illness"] },
+    { id:"malaria", name:"Malaria",
+      plain:"A mosquito-borne parasitic infection common in West Africa. Fever is not automatically malaria — confirmation requires a blood test.",
+      symptoms:["fever","chills","headache","body-aches","vomiting","fatigue"], nigeriaBoost:true,
+      discuss:["A malaria test (RDT or microscopy) promptly — test before treatment","Fever pattern and recent travel","Repeated vomiting, confusion, or severe weakness"] },
+    { id:"typhoid", name:"Typhoid fever",
+      plain:"A bacterial infection spread through contaminated food or water.",
+      symptoms:["fever","headache","abdominal","fatigue","diarrhoea"], nigeriaBoost:true,
+      discuss:["How many days the fever has built over","Abdominal tenderness","Testing rather than assuming — other illnesses can mimic typhoid"] },
+    { id:"gastro", name:"Gastroenteritis",
+      plain:"Inflammation of the stomach and gut, often infectious.",
+      symptoms:["diarrhoea","vomiting","abdominal","fever","no-urine"],
+      discuss:["Dehydration signs: very low urine, dry mouth, dizziness","Blood in stool or vomit","Ability to keep fluids down"] },
+    { id:"uti", name:"Urinary tract infection",
+      plain:"A bacterial infection of the bladder or urinary tract.",
+      symptoms:["urinary","abdominal","fever","fatigue"],
+      discuss:["Burning, urgency, or blood in urine","Flank pain or fever, which can suggest kidney involvement","A urine test before antibiotics"] },
+    { id:"migraine", name:"Migraine",
+      plain:"Episodes of headache, often with nausea and light sensitivity.",
+      symptoms:["headache","vomiting","dizziness","fatigue"],
+      discuss:["Whether this follows a familiar pattern","Vision changes or aura","Any sudden, worst-ever, or different headache needs urgent assessment"] },
+    { id:"anaemia", name:"Anaemia (low blood level)",
+      plain:"Too few red blood cells to carry oxygen well; many possible causes.",
+      symptoms:["fatigue","dizziness","palpitations","headache"],
+      discuss:["A full blood count","Diet, blood loss, and menstrual history where relevant","How quickly symptoms developed"] },
+    { id:"chest-infection", name:"Chest infection / pneumonia",
+      plain:"Infection of the lungs; breathlessness makes prompt assessment important. In children, fast or difficult breathing is a danger sign — not just 'cold'.",
+      symptoms:["cough","fever","fatigue","body-aches","wheeze"],
+      discuss:["Breathing rate and oxygen level","Coughing blood or sharp chest pain","Prompt in-person assessment if breathless"] },
+    { id:"dehydration", name:"Dehydration / heat-related illness",
+      plain:"Losing more fluid than is taken in, common with heat, vomiting, or diarrhoea.",
+      symptoms:["dizziness","fatigue","headache","vomiting","diarrhoea","no-urine"],
+      discuss:["Fluid intake and urine output","Fainting or confusion as urgent signs","Oral rehydration and when to escalate"] },
+    { id:"meningitis", name:"Meningitis (emergency pattern)",
+      plain:"Inflammation around the brain. Fever with stiff neck, severe headache, vomiting or confusion is an emergency until proven otherwise.",
+      symptoms:["fever","stiff-neck","headache","vomiting","confusion"],
+      discuss:["Emergency assessment now — do not wait at home","When the fever and neck stiffness started","Any rash, seizure, or reduced consciousness"] },
+    { id:"hepatitis", name:"Hepatitis / jaundice pattern",
+      plain:"Yellow eyes with dark urine can reflect liver inflammation from several causes; testing sorts them out.",
+      symptoms:["yellow-eyes","fatigue","abdominal","fever","vomiting"], nigeriaBoost:true,
+      discuss:["Liver tests and hepatitis screening","Medicines, herbal mixtures, and alcohol history","Pale stool, itching, or confusion as escalation signs"] },
+    { id:"asthma", name:"Asthma / wheeze pattern",
+      plain:"Airways that narrow and wheeze; attacks can worsen quickly, so a written action plan from a clinician matters.",
+      symptoms:["wheeze","cough","chest-pain","fatigue"],
+      discuss:["Triggers and how often symptoms wake you at night","Inhaler technique and whether a preventer is needed","Breathlessness, trouble speaking in full sentences, or blue lips = emergency"] },
+  ];
+
+  const MEDS_TRIED = [
+    { id:"none", label:"Nothing yet" },
+    { id:"paracetamol", label:"Paracetamol / pain relief" },
+    { id:"antimalarial", label:"Antimalarial" },
+    { id:"antibiotic", label:"Antibiotic" },
+    { id:"herbal", label:"Herbal mixture" },
+    { id:"leftover", label:"Leftover medicine at home" },
+    { id:"pmv", label:"Medicine from pharmacy / PMV" },
+  ];
+  const medLabel = (id) => (MEDS_TRIED.find(m => m.id === id) || {}).label || id;
+
+  const FIRST_CONTACT = {
+    none: "No care sought yet. If urgency above says prompt or emergency, go to a clinic/hospital — a pharmacy alone cannot examine or test you.",
+    pharmacy: "Pharmacy / patent-medicine vendor is many people's first stop in Nigeria. Ask: 'What danger signs should send me to hospital? Should I test before taking this?' If danger signs are present, the right next step is a clinic/hospital, not another drug.",
+    clinic: "You have already seen a clinic. Bring their notes, test results and medicine packets to any follow-up so the next clinician does not start from zero.",
+    traditional: "Tell the clinician honestly about any herbal/traditional treatment — it affects tests and drug safety. It is information, not a confession; good clinicians will not shame you.",
+  };
+
+  const STRINGS = {
+    en: {
+      emergencyTitle: "Seek urgent medical care now",
+      promptTitle: "See a clinician promptly — today if possible",
+      routineTitle: "Book a routine clinician visit if it persists",
+      disclaimer: "Educational only — not medical advice, not a diagnosis. Overlap describes this teaching model, not probability.",
+    },
+    pidgin: {
+      emergencyTitle: "Go hospital now-now — no wait",
+      promptTitle: "See clinician today if you fit — no carry am go tomorrow",
+      routineTitle: "If e no gree go, book clinic visit",
+      disclaimer: "Na learning tool be this — no be medical advice, no be diagnosis. The overlap na how this teaching model see am, no be probability say na that sickness you get.",
+    },
+  };
+
+  const labelOf = (id) => (SYMPTOMS.find(s => s.id === id) || {}).label || id;
+  const RED_FLAGS = SYMPTOMS.filter(s => s.redFlag).map(s => s.id);
+
+  /**
+   * Pure assessment — unit-tested. Input:
+   * {selected, severity, duration, trajectory, ageGroup, setting,
+   *  riskContext, medsTried, firstContact, lang}
+   * Output never contains a diagnosis or probability. Red-flag rules only
+   * escalate; nothing in here can downgrade urgency.
+   */
+  function assess(input) {
+    const selected = new Set(input.selected || []);
+    const severity = Number(input.severity || 0);
+    const risk = new Set(input.riskContext || []);
+    const meds = (input.medsTried || []).filter(id => id !== "none");
+    const lang = STRINGS[input.lang] ? input.lang : "en";
+    const t = STRINGS[lang];
+    const redFlags = [...selected].filter(id => RED_FLAGS.includes(id));
+
+    let urgency;
+    if (redFlags.length || severity >= 9) {
+      urgency = { level:"emergency", title:t.emergencyTitle,
+        body:"A red-flag feature was selected" + (redFlags.length ? " (" + redFlags.map(labelOf).join(", ") + ")" : "") +
+          (severity >= 9 ? " with severity " + severity + "/10" : "") +
+          ". This educational tool cannot assess emergencies. Contact local emergency services or go to the nearest hospital now. Do not drive yourself if you feel faint or breathless — ask someone to take you." };
+    } else if (severity >= 7 || input.duration === "weeks" || input.trajectory === "worsening" ||
+               risk.size > 0 || selected.has("no-urine") || selected.has("yellow-eyes") ||
+               ((input.ageGroup === "child" || input.ageGroup === "older") && selected.has("fever"))) {
+      urgency = { level:"prompt", title:t.promptTitle,
+        body:"Severity, duration, trajectory, age group, or risk context means in-person assessment should not wait, even though no emergency red flag was selected. If symptoms worsen, treat as urgent." };
+    } else {
+      urgency = { level:"routine", title:t.routineTitle,
+        body:"No red flags were selected. Many mild illnesses settle with rest and fluids, but worsening, persistence beyond a few days, or worry at any point warrants a clinician. Trust how you feel over any demo." };
+    }
+
+    const patterns = CONDITIONS.map(c => {
+      const supporting = c.symptoms.filter(id => selected.has(id));
+      const notSelected = c.symptoms.filter(id => !selected.has(id));
+      let overlap = supporting.length / c.symptoms.length;
+      if (c.nigeriaBoost && input.setting === "nigeria" && supporting.length >= 2) overlap += 0.12;
+      return { id:c.id, name:c.name, plain:c.plain, discuss:c.discuss,
+               supporting, notSelected, overlap: Math.min(1, overlap) };
+    })
+      .filter(p => p.supporting.length >= 2 || (selected.size === 1 && p.supporting.length === 1))
+      .sort((a,b) => b.overlap - a.overlap || b.supporting.length - a.supporting.length)
+      .slice(0, 4);
+
+    const seen = new Set(); const topQuestions = [];
+    patterns.forEach(p => p.discuss.forEach(d => {
+      if (!seen.has(d) && topQuestions.length < 3) { seen.add(d); topQuestions.push(d); }
+    }));
+    if (!topQuestions.length) topQuestions.push(
+      "What could this be, and what test would confirm or rule it out?",
+      "What danger signs should bring me back immediately?",
+      "When should I return if I am not improving?");
+
+    const medWarnings = [];
+    if (meds.includes("antibiotic")) medWarnings.push(
+      "You already took an antibiotic. Tell the clinician which one and for how long — and know that antibiotics do not treat malaria or viral illness. Testing first protects you and keeps antibiotics working.");
+    if (meds.includes("antimalarial")) medWarnings.push(
+      "You already took an antimalarial. If fever continues, you still need a malaria test and assessment — persistent fever is not automatically 'stubborn malaria'.");
+    if (meds.includes("leftover")) medWarnings.push(
+      "Leftover medicine can be expired, wrong for this illness, or hide symptoms. Bring the packet so the clinician sees exactly what you took.");
+    if (meds.includes("herbal")) medWarnings.push(
+      "Mention the herbal mixture by name if you can — some affect the liver, kidneys, or how prescribed drugs work.");
+
+    const visitPrep = {
+      bring: [
+        "This summary (copy or print below)",
+        "Every medicine packet you have taken — including pharmacy/PMV and herbal",
+        "Past test results, clinic card, or referral letter if you have them",
+        "List of long-term conditions and drug allergies if known",
+        "Money for consultation + likely test, and a plan if drugs must be bought outside",
+      ],
+      plan: [
+        "Transport: how will you get there, and who goes with you if you feel worse on the way?",
+        "Cost: public queues can take hours; private is faster but can cost far more — decide before you are in pain at the desk.",
+        "Household: who decides and who holds money if this becomes an emergency at night? Agree it now, not then.",
+        "HMO/insurance: confirm coverage before you travel, so a wasted trip does not become an argument.",
+      ],
+      topQuestions,
+    };
+
+    const watchFor = [
+      "Chest pain or pressure, severe breathlessness, blue lips",
+      "Confusion, fainting, seizure, weakness on one side, face droop or speech trouble",
+      "Stiff neck with fever, severe/worst-ever headache",
+      "Vomiting blood, blood in stool, severe or rigid abdominal pain",
+      "Very little or no urine, inability to keep fluids down",
+      "Child: cannot drink/breastfeed, vomits everything, convulsion, very sleepy or hard to wake, fast/difficult breathing",
+    ];
+
+    const whatChanges = [
+      "Any watch-for sign above appears → treat as emergency, whatever this page said.",
+      "Fever persists beyond 2–3 days, or returns after improving → get tested/assessed, do not just repeat shop medicine.",
+      "You cannot keep fluids down, urine drops, or pain keeps rising → escalate the same day.",
+      "You feel worse than this guidance sounds → trust your body and seek care. This demo cannot examine you.",
+    ];
+
+    return { urgency, redFlags, patterns, selected:[...selected], medsTried:meds,
+             firstContactAdvice: FIRST_CONTACT[input.firstContact] || FIRST_CONTACT.none,
+             medWarnings, visitPrep, watchFor, whatChanges,
+             disclaimer: t.disclaimer };
+  }
+
+  /** Chronic refill / appointment companion — pure date maths, no dosage advice. */
+  function refillPlan(nextDateISO, todayISO) {
+    const next = new Date(nextDateISO + "T00:00:00Z");
+    const today = new Date((todayISO || new Date().toISOString().slice(0,10)) + "T00:00:00Z");
+    if (isNaN(next) || isNaN(today)) return { status:"invalid", days:null,
+      message:"Pick a valid date for your next refill or appointment." };
+    const days = Math.round((next - today) / 86400000);
+    if (days < 0) return { status:"overdue", days,
+      message:"This date has passed by " + Math.abs(days) + " day(s). Contact your clinic/pharmacy today — do not ration or skip doses silently; tell them if cost or stock-out is the problem so they can help plan." };
+    if (days <= 3) return { status:"due-soon", days,
+      message:"Due in " + days + " day(s). Confirm the drug is in stock and plan transport/money now, before the last dose." };
+    return { status:"ok", days,
+      message:"Due in " + days + " day(s). Set a reminder 3 days before, and bring your clinic card, medicine packets, and any home readings to the visit." };
+  }
+
+  /** Copy-ready visit summary (WhatsApp/clinic). Pure — unit-tested. */
+  function buildSummary(input, result) {
+    const lines = [
+      "MedCheck visit summary (educational — not medical advice)",
+      "Symptoms: " + (input.selected.map(labelOf).join(", ") || "none selected"),
+      "Duration: " + input.duration + " · Trajectory: " + input.trajectory +
+        " · Severity: " + input.severity + "/10 · Age group: " + input.ageGroup,
+      "Already taken: " + (result.medsTried.length ? result.medsTried.map(medLabel).join(", ") : "nothing yet"),
+      "First contact so far: " + (input.firstContact || "none"),
+      "Urgency guidance shown: " + result.urgency.title,
+      "Patterns to discuss (not a diagnosis): " +
+        (result.patterns.map(p => p.name).join("; ") || "no clear pattern in this teaching model"),
+      "My top questions:",
+      ...result.visitPrep.topQuestions.map((q,i) => "  " + (i+1) + ". " + q),
+      result.disclaimer,
+    ];
+    return lines.join("\n");
+  }
+
+  const api = { SYMPTOMS, SYMPTOM_GROUPS, CONDITIONS, RED_FLAGS, MEDS_TRIED,
+                assess, refillPlan, buildSummary, labelOf, medLabel, VERSION:"0.4" };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  root.MedCheck = api;
+
+  /* ---------- Browser UI (skipped under Node) ---------- */
+  if (typeof document === "undefined") return;
+  const $ = (id) => document.getElementById(id);
+  const selected = new Set(); const medsSelected = new Set();
+  let lastResult = null, lastInput = null, lang = "en";
+
+  const groupsEl = $("symptomGroups");
+  SYMPTOM_GROUPS.forEach(g => {
+    const wrap = document.createElement("fieldset");
+    wrap.className = "symptom-group";
+    wrap.innerHTML = "<legend>" + g.label + "</legend>";
+    const chips = document.createElement("div"); chips.className = "chips";
+    SYMPTOMS.filter(s => s.group === g.id).forEach(s => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "chip" + (s.redFlag ? " red-flag" : "");
+      b.textContent = s.label; b.dataset.id = s.id; b.dataset.search = s.label.toLowerCase();
+      b.setAttribute("aria-pressed", "false");
+      if (s.redFlag) b.title = "Red-flag symptom — urgent care guidance applies";
+      b.addEventListener("click", () => {
+        selected.has(s.id) ? selected.delete(s.id) : selected.add(s.id);
+        b.setAttribute("aria-pressed", String(selected.has(s.id)));
+        refresh();
+      });
+      chips.appendChild(b);
+    });
+    wrap.appendChild(chips); groupsEl.appendChild(wrap);
+  });
+
+  const medsEl = $("medsChips");
+  if (medsEl) MEDS_TRIED.forEach(m => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = m.label; b.dataset.id = m.id;
+    b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", () => {
+      if (m.id === "none") { medsSelected.clear();
+        medsEl.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed","false")); }
+      else { medsSelected.delete("none");
+        const noneBtn = medsEl.querySelector('[data-id="none"]');
+        if (noneBtn) noneBtn.setAttribute("aria-pressed","false");
+        medsSelected.has(m.id) ? medsSelected.delete(m.id) : medsSelected.add(m.id); }
+      if (m.id === "none") medsSelected.add("none");
+      b.setAttribute("aria-pressed", String(medsSelected.has(m.id)));
+    });
+    medsEl.appendChild(b);
+  });
+
+  $("symptomSearch").addEventListener("input", (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll("#symptomGroups .chip").forEach(c =>
+      c.hidden = q && !c.dataset.search.includes(q));
+    document.querySelectorAll(".symptom-group").forEach(g =>
+      g.hidden = ![...g.querySelectorAll(".chip")].some(c => !c.hidden));
+  });
+  $("severity").addEventListener("input", (e) =>
+    $("severityVal").textContent = e.target.value + " / 10");
+
+  document.querySelectorAll("[data-lang]").forEach(btn =>
+    btn.addEventListener("click", () => {
+      lang = btn.dataset.lang;
+      document.querySelectorAll("[data-lang]").forEach(b =>
+        b.setAttribute("aria-pressed", String(b === btn)));
+      document.querySelectorAll("[data-en]").forEach(el =>
+        el.textContent = lang === "pidgin" ? el.dataset.pidgin : el.dataset.en);
+      if (lastResult) { const input = currentInput(); render(assess(input), input); }
+    }));
+
+  function currentInput() {
+    return {
+      selected: [...selected],
+      severity: Number($("severity").value),
+      duration: $("duration").value,
+      trajectory: $("trajectory").value,
+      ageGroup: $("ageGroup").value,
+      setting: $("setting").value,
+      riskContext: [...document.querySelectorAll(".risk:checked")].map(x => x.value),
+      medsTried: [...medsSelected],
+      firstContact: $("firstContact") ? $("firstContact").value : "none",
+      lang,
+    };
+  }
+
+  function refresh() {
+    const lh = $("liveHint");
+    if (lh) lh.textContent = selected.size ? selected.size + " symptom(s) ready" : "Tap a worry above ↑";
+    $("selectedCount").textContent = selected.size
+      ? selected.size + " selected: " + [...selected].map(labelOf).join(", ")
+      : "No symptoms selected yet.";
+    $("progressFill").style.width = (selected.size ? 55 : 15) + "%";
+  }
+
+  const esc = (s) => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const li = (arr) => arr.map(x => "<li>" + esc(x) + "</li>").join("");
+
+  function render(result, input) {
+    lastResult = result; lastInput = input;
+    $("progressFill").style.width = "100%";
+    let html = '<div class="urgency ' + result.urgency.level + '" role="alert">' +
+      "<h3>" + esc(result.urgency.title) + "</h3><p>" + esc(result.urgency.body) + "</p></div>";
+
+    html += "<h4>Your action plan</h4><div class=\"actiongrid\">" +
+      "<div class=\"actionbox\"><h5>Do now</h5><p class=\"small\">" + esc(result.firstContactAdvice) + "</p></div>" +
+      "<div class=\"actionbox\"><h5>Watch for — go now if…</h5><ul class=\"small\">" + li(result.watchFor.slice(0,4)) + "</ul></div>" +
+      "<div class=\"actionbox\"><h5>Ask the clinician</h5><ol class=\"small\">" + li(result.visitPrep.topQuestions) + "</ol></div></div>";
+
+    if (result.medWarnings.length)
+      html += "<h4>About what you already took</h4><ul>" + li(result.medWarnings) + "</ul>";
+
+    if (result.patterns.length) {
+      html += "<h4>Patterns a clinician might discuss</h4>" +
+        '<p class="muted small">Ranked by symptom overlap inside this teaching model. ' +
+        "Overlap is not probability, and absence of a typical symptom does not rule anything out.</p>";
+      result.patterns.forEach(p => {
+        const pct = Math.round(p.overlap * 100);
+        html += '<article class="pattern"><div class="pattern-head"><div><h5>' + esc(p.name) +
+          "</h5><p>" + esc(p.plain) + '</p></div><span class="overlap">' + pct + "% overlap</span></div>" +
+          '<div class="bar" aria-hidden="true"><span style="width:' + pct + '%"></span></div>' +
+          "<p class='small'><strong>Supporting:</strong> " + p.supporting.map(labelOf).join(", ") +
+          "<br><strong>Typical but not selected:</strong> " +
+          (p.notSelected.length ? p.notSelected.map(labelOf).join(", ") : "none") + "</p></article>";
+      });
+    } else {
+      html += "<h4>No clear pattern in this teaching model</h4><p class='muted'>" +
+        "That does not mean nothing is wrong. This prototype covers only a handful of common patterns; " +
+        "a clinician can take a full history and examine you.</p>";
+    }
+
+    html += "<h4>Before you travel — visit preparation</h4>" +
+      "<p class='small'><strong>What to bring</strong></p><ul>" + li(result.visitPrep.bring) + "</ul>" +
+      "<p class='small'><strong>Plan the trip, not just the symptoms</strong></p><ul>" + li(result.visitPrep.plan) + "</ul>" +
+      "<h4>What would change this advice</h4><ul>" + li(result.whatChanges) + "</ul>" +
+      '<p class="fineprint">' + esc(result.disclaimer) + "</p>" +
+      '<div class="actions"><button class="btn btn-secondary" id="copyBtn" type="button">Copy visit summary</button>' +
+      '<button class="btn btn-secondary" id="waBtn" type="button">Share summary via WhatsApp</button>' +
+      '<button class="btn btn-secondary" id="printBtn" type="button">Print summary</button></div>' +
+      '<p class="small muted" id="copyStatus" aria-live="polite"></p>';
+
+    $("results").innerHTML = html;
+    $("copyBtn").addEventListener("click", copySummary);
+    $("waBtn").addEventListener("click", () => {
+      $("copyStatus").textContent = "Opening WhatsApp with your summary — review it before sending; it contains health information you selected.";
+      window.open("https://wa.me/?text=" + encodeURIComponent(buildSummary(lastInput, lastResult)), "_blank", "noopener");
+    });
+    $("printBtn").addEventListener("click", () => window.print());
+    $("results").scrollIntoView({ behavior:"smooth", block:"nearest" });
+  }
+
+  async function copySummary() {
+    try { await navigator.clipboard.writeText(buildSummary(lastInput, lastResult));
+      $("copyStatus").textContent = "Summary copied. Review it before sharing — it contains health information you selected.";
+    } catch { $("copyStatus").textContent = "Copy unavailable in this browser; use Print instead."; }
+  }
+
+  document.querySelectorAll(".scenario").forEach(btn => btn.addEventListener("click", () => {
+    selected.clear();
+    document.querySelectorAll("#symptomGroups .chip").forEach(c => c.setAttribute("aria-pressed","false"));
+    btn.dataset.preset.split(",").forEach(id => { selected.add(id);
+      const c = document.querySelector('#symptomGroups [data-id="' + id + '"]');
+      if (c) c.setAttribute("aria-pressed","true"); });
+    if (btn.dataset.age) $("ageGroup").value = btn.dataset.age;
+    refresh(); const input = currentInput(); render(assess(input), input);
+  }));
+
+  $("exploreBtn").addEventListener("click", () => {
+    if (!selected.size) {
+      $("selectedCount").textContent = "Pick one worry card or at least one symptom first — then tap Review patterns again.";
+      document.getElementById("scenarios").scrollIntoView({ behavior:"smooth", block:"center" }); return;
+    }
+    const input = currentInput(); render(assess(input), input);
+  });
+  $("clearBtn").addEventListener("click", () => {
+    selected.clear(); medsSelected.clear(); lastResult = null;
+    document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed","false"));
+    document.querySelectorAll(".risk").forEach(r => r.checked = false);
+    $("results").innerHTML = '<div class="empty"><p>Select symptoms, then choose <strong>Review patterns</strong>.</p></div>';
+    refresh();
+  });
+  $("exampleBtn").addEventListener("click", () => {
+    ["fever","chills","headache","body-aches"].forEach(id => {
+      selected.add(id);
+      const c = document.querySelector('#symptomGroups [data-id="' + id + '"]');
+      if (c) c.setAttribute("aria-pressed","true");
+    });
+    refresh(); const input = currentInput(); render(assess(input), input);
+  });
+
+  const refillBtn = $("refillBtn");
+  if (refillBtn) refillBtn.addEventListener("click", () => {
+    const plan = refillPlan($("refillDate").value);
+    $("refillOut").innerHTML = '<div class="urgency ' +
+      (plan.status === "overdue" ? "prompt" : "routine") + '"><h3>' +
+      (plan.status === "overdue" ? "Overdue — act today" :
+       plan.status === "due-soon" ? "Due soon — prepare now" :
+       plan.status === "ok" ? "On track" : "Pick a date") +
+      "</h3><p>" + esc(plan.message) + "</p></div>" +
+      '<p class="small muted">Reminder text to copy into your phone calendar/WhatsApp to yourself: ' +
+      esc("MedCheck reminder: clinic/refill due " + $("refillDate").value +
+          ". Bring clinic card + medicine packets. Danger signs: chest pain, breathlessness, confusion, fainting — go to hospital now.") + "</p>";
+  });
+
+  refresh();
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+</body>
+</html>
